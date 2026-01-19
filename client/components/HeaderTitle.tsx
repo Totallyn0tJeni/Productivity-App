@@ -1,14 +1,20 @@
 import React from "react";
 import { View, StyleSheet, Image } from "react-native";
+import { format } from "date-fns";
 
 import { ThemedText } from "@/components/ThemedText";
+import { useTheme } from "@/hooks/useTheme";
 import { Spacing } from "@/constants/theme";
 
 interface HeaderTitleProps {
   title: string;
+  showDate?: boolean;
 }
 
-export function HeaderTitle({ title }: HeaderTitleProps) {
+export function HeaderTitle({ title, showDate = true }: HeaderTitleProps) {
+  const { theme } = useTheme();
+  const today = new Date();
+
   return (
     <View style={styles.container}>
       <Image
@@ -16,7 +22,19 @@ export function HeaderTitle({ title }: HeaderTitleProps) {
         style={styles.icon}
         resizeMode="contain"
       />
-      <ThemedText style={styles.title}>{title}</ThemedText>
+      <View style={styles.textContainer}>
+        <ThemedText type="subheading" style={styles.title}>
+          {title}
+        </ThemedText>
+        {showDate ? (
+          <ThemedText
+            type="small"
+            style={{ color: theme.textSecondary }}
+          >
+            {format(today, "EEEE, MMM d")}
+          </ThemedText>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -28,12 +46,15 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   icon: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
     marginRight: Spacing.sm,
+    borderRadius: 8,
+  },
+  textContainer: {
+    justifyContent: "center",
   },
   title: {
-    fontSize: 17,
-    fontWeight: "600",
+    lineHeight: 20,
   },
 });

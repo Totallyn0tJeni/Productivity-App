@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Pressable, ViewStyle } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -10,7 +11,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius, Shadows } from "@/constants/theme";
+import { BorderRadius, Shadows } from "@/constants/theme";
 
 interface FloatingActionButtonProps {
   onPress: () => void;
@@ -42,7 +43,7 @@ export function FloatingActionButton({
   }));
 
   const handlePressIn = () => {
-    scale.value = withSpring(0.92, springConfig);
+    scale.value = withSpring(0.9, springConfig);
   };
 
   const handlePressOut = () => {
@@ -61,24 +62,31 @@ export function FloatingActionButton({
       onPressOut={handlePressOut}
       style={[
         styles.button,
-        { backgroundColor: theme.primary },
+        { shadowColor: theme.primary },
         animatedStyle,
         style,
       ]}
       testID={testID}
     >
-      <Feather name={icon} size={24} color={theme.buttonText} />
+      <LinearGradient
+        colors={[theme.primary, "#5A7A6D"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <Feather name={icon} size={26} color={theme.buttonText} />
     </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    width: 56,
-    height: 56,
-    borderRadius: BorderRadius["2xl"],
+    width: 60,
+    height: 60,
+    borderRadius: BorderRadius.lg,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
     ...Shadows.fab,
   },
 });

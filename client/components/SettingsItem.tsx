@@ -1,6 +1,7 @@
 import React from "react";
-import { StyleSheet, Pressable, View, Switch } from "react-native";
+import { StyleSheet, Pressable, View, Switch, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -9,7 +10,7 @@ import Animated, {
 
 import { ThemedText } from "@/components/ThemedText";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius } from "@/constants/theme";
+import { Spacing, BorderRadius, GlassStyles } from "@/constants/theme";
 
 interface SettingsItemProps {
   icon: keyof typeof Feather.glyphMap;
@@ -32,7 +33,7 @@ export function SettingsItem({
   switchValue,
   onSwitchChange,
 }: SettingsItemProps) {
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const scale = useSharedValue(1);
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -58,49 +59,69 @@ export function SettingsItem({
       onPressOut={handlePressOut}
       style={[
         styles.container,
-        { backgroundColor: theme.surface },
+        {
+          backgroundColor: Platform.OS === "ios" ? "transparent" : theme.surface,
+          borderColor: theme.glassBorder,
+          shadowColor: theme.shadowColor,
+        },
+        GlassStyles.cardSubtle,
         animatedStyle,
       ]}
       disabled={isSwitch}
     >
-      <View style={[styles.iconContainer, { backgroundColor: theme.surfaceSecondary }]}>
-        <Feather name={icon} size={20} color={theme.primary} />
-      </View>
-      <ThemedText type="body" style={styles.label}>
-        {label}
-      </ThemedText>
-      {isSwitch ? (
-        <Switch
-          value={switchValue}
-          onValueChange={onSwitchChange}
-          trackColor={{ false: theme.border, true: theme.primary }}
-          thumbColor={theme.buttonText}
+      {Platform.OS === "ios" ? (
+        <BlurView
+          intensity={40}
+          tint={isDark ? "dark" : "light"}
+          style={StyleSheet.absoluteFill}
         />
-      ) : (
-        <View style={styles.valueContainer}>
-          {value ? (
-            <ThemedText type="body" style={{ color: theme.textSecondary }}>
-              {value}
-            </ThemedText>
-          ) : null}
-          <Feather name="chevron-right" size={20} color={theme.textTertiary} />
+      ) : null}
+      <View style={styles.content}>
+        <View
+          style={[styles.iconContainer, { backgroundColor: theme.backgroundTertiary }]}
+        >
+          <Feather name={icon} size={20} color={theme.primary} />
         </View>
-      )}
+        <ThemedText type="body" style={styles.label}>
+          {label}
+        </ThemedText>
+        {isSwitch ? (
+          <Switch
+            value={switchValue}
+            onValueChange={onSwitchChange}
+            trackColor={{ false: theme.textTertiary, true: theme.primary }}
+            thumbColor={theme.buttonText}
+            ios_backgroundColor={theme.textTertiary}
+          />
+        ) : (
+          <View style={styles.valueContainer}>
+            {value ? (
+              <ThemedText type="body" style={{ color: theme.textSecondary }}>
+                {value}
+              </ThemedText>
+            ) : null}
+            <Feather name="chevron-right" size={20} color={theme.textTertiary} />
+          </View>
+        )}
+      </View>
     </AnimatedPressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
+    borderRadius: BorderRadius.sm,
+    marginBottom: Spacing.sm,
+    overflow: "hidden",
+  },
+  content: {
     flexDirection: "row",
     alignItems: "center",
     padding: Spacing.lg,
-    borderRadius: BorderRadius.xs,
-    marginBottom: Spacing.sm,
   },
   iconContainer: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: BorderRadius.xs,
     alignItems: "center",
     justifyContent: "center",

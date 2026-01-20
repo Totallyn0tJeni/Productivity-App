@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { View, StyleSheet, Pressable } from "react-native";
+import { View, StyleSheet, Pressable, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useFocusEffect, useRoute, RouteProp } from "@react-navigation/native";
+import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { v4 as uuidv4 } from "uuid";
 
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing } from "@/constants/theme";
+import { Spacing, BorderRadius, GlassStyles } from "@/constants/theme";
 import { ThemedText } from "@/components/ThemedText";
 import { TimerDisplay } from "@/components/TimerDisplay";
 import { EmptyState } from "@/components/EmptyState";
@@ -25,7 +27,7 @@ type FocusScreenRouteProp = RouteProp<MainTabParamList, "FocusTab">;
 export default function FocusScreen() {
   const insets = useSafeAreaInsets();
   const tabBarHeight = useBottomTabBarHeight();
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const route = useRoute<FocusScreenRouteProp>();
 
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -192,28 +194,58 @@ export default function FocusScreen() {
           styles.container,
           {
             backgroundColor: theme.backgroundRoot,
-            paddingTop: insets.top + Spacing.xl,
+            paddingTop: insets.top + Spacing["3xl"],
             paddingBottom: tabBarHeight + Spacing.xl,
           },
         ]}
       >
         <View style={styles.selectContainer}>
           <ThemedText type="heading" style={styles.selectTitle}>
-            Choose a task to focus on
+            Choose a task
+          </ThemedText>
+          <ThemedText
+            type="body"
+            style={[styles.selectSubtitle, { color: theme.textSecondary }]}
+          >
+            Pick one to focus on
           </ThemedText>
           <View style={styles.taskList}>
             {tasks.slice(0, 5).map((task) => (
               <Pressable
                 key={task.id}
                 onPress={() => handleSelectTask(task)}
-                style={[styles.taskItem, { backgroundColor: theme.surface }]}
+                style={[
+                  styles.taskItem,
+                  {
+                    backgroundColor:
+                      Platform.OS === "ios" ? "transparent" : theme.surface,
+                    borderColor: theme.glassBorder,
+                  },
+                  GlassStyles.cardSubtle,
+                ]}
               >
-                <ThemedText type="body" numberOfLines={1}>
-                  {task.title}
-                </ThemedText>
-                <ThemedText type="small" style={{ color: theme.textTertiary }}>
-                  {task.duration} min
-                </ThemedText>
+                {Platform.OS === "ios" ? (
+                  <BlurView
+                    intensity={50}
+                    tint={isDark ? "dark" : "light"}
+                    style={StyleSheet.absoluteFill}
+                  />
+                ) : null}
+                <View style={styles.taskItemContent}>
+                  <ThemedText type="body" numberOfLines={1} style={{ flex: 1 }}>
+                    {task.title}
+                  </ThemedText>
+                  <View
+                    style={[
+                      styles.durationChip,
+                      { backgroundColor: theme.backgroundTertiary },
+                    ]}
+                  >
+                    <ThemedText type="small" style={{ color: theme.textSecondary }}>
+                      {task.duration} min
+                    </ThemedText>
+                  </View>
+                </View>
               </Pressable>
             ))}
           </View>
@@ -228,7 +260,7 @@ export default function FocusScreen() {
         styles.container,
         {
           backgroundColor: theme.backgroundRoot,
-          paddingTop: insets.top + Spacing["3xl"],
+          paddingTop: insets.top + Spacing["2xl"],
           paddingBottom: tabBarHeight + Spacing.xl,
         },
       ]}
@@ -243,20 +275,44 @@ export default function FocusScreen() {
         />
       </View>
 
-      <View style={styles.taskInfo}>
-        <ThemedText type="subheading" style={{ color: theme.textSecondary }}>
-          Focusing on
-        </ThemedText>
-        <ThemedText type="h3" style={styles.taskTitle} numberOfLines={2}>
-          {currentTask.title}
-        </ThemedText>
+      <View
+        style={[
+          styles.taskInfoCard,
+          {
+            backgroundColor: Platform.OS === "ios" ? "transparent" : theme.surface,
+            borderColor: theme.glassBorder,
+          },
+          GlassStyles.cardSubtle,
+        ]}
+      >
+        {Platform.OS === "ios" ? (
+          <BlurView
+            intensity={40}
+            tint={isDark ? "dark" : "light"}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
+        <View style={styles.taskInfoContent}>
+          <ThemedText type="caption" style={{ color: theme.textSecondary }}>
+            Currently focusing on
+          </ThemedText>
+          <ThemedText type="h4" style={styles.taskTitle} numberOfLines={2}>
+            {currentTask.title}
+          </ThemedText>
+        </View>
       </View>
 
       <View style={styles.actions}>
         <Pressable
           onPress={handleCompleteTask}
-          style={[styles.actionButton, { backgroundColor: theme.success }]}
+          style={styles.completeButton}
         >
+          <LinearGradient
+            colors={[theme.success, "#4A8A66"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
           <ThemedText
             type="body"
             style={{ color: theme.buttonText, fontWeight: "600" }}
@@ -284,23 +340,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  taskInfo: {
+  taskInfoCard: {
+    borderRadius: BorderRadius.sm,
+    marginBottom: Spacing.xl,
+    overflow: "hidden",
+  },
+  taskInfoContent: {
     alignItems: "center",
-    marginBottom: Spacing["2xl"],
+    padding: Spacing.lg,
   },
   taskTitle: {
     textAlign: "center",
-    marginTop: Spacing.sm,
+    marginTop: Spacing.xs,
   },
   actions: {
     alignItems: "center",
     gap: Spacing.lg,
-    marginBottom: Spacing.xl,
+    marginBottom: Spacing.lg,
   },
-  actionButton: {
+  completeButton: {
     paddingVertical: Spacing.md,
     paddingHorizontal: Spacing["2xl"],
-    borderRadius: 40,
+    borderRadius: BorderRadius.full,
+    overflow: "hidden",
   },
   selectContainer: {
     flex: 1,
@@ -309,16 +371,28 @@ const styles = StyleSheet.create({
   },
   selectTitle: {
     textAlign: "center",
+  },
+  selectSubtitle: {
+    textAlign: "center",
+    marginTop: Spacing.xs,
     marginBottom: Spacing.xl,
   },
   taskList: {
     gap: Spacing.sm,
   },
   taskItem: {
+    borderRadius: BorderRadius.sm,
+    overflow: "hidden",
+  },
+  taskItemContent: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     padding: Spacing.lg,
-    borderRadius: 8,
+    gap: Spacing.md,
+  },
+  durationChip: {
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    borderRadius: 6,
   },
 });

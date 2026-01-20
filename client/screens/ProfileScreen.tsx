@@ -1,14 +1,15 @@
 import React, { useState, useCallback } from "react";
-import { View, StyleSheet, Image, TextInput, Pressable } from "react-native";
+import { View, StyleSheet, Image, TextInput, Pressable, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useBottomTabBarHeight } from "@react-navigation/bottom-tabs";
 import { useFocusEffect } from "@react-navigation/native";
+import { BlurView } from "expo-blur";
 import * as Haptics from "expo-haptics";
 
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius } from "@/constants/theme";
+import { Spacing, BorderRadius, GlassStyles } from "@/constants/theme";
 import { ThemedText } from "@/components/ThemedText";
 import { SettingsItem } from "@/components/SettingsItem";
 import { OptionPicker } from "@/components/OptionPicker";
@@ -39,7 +40,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const tabBarHeight = useBottomTabBarHeight();
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
 
   const [profile, setProfile] = useState<UserProfile>({
     name: "",
@@ -83,7 +84,10 @@ export default function ProfileScreen() {
     handleUpdateProfile({ notificationsEnabled: enabled });
   };
 
-  const handleSelectOption = (type: "focus" | "break" | "task", value: number | string) => {
+  const handleSelectOption = (
+    type: "focus" | "break" | "task",
+    value: number | string
+  ) => {
     const numValue = typeof value === "string" ? parseInt(value, 10) : value;
     switch (type) {
       case "focus":
@@ -108,27 +112,43 @@ export default function ProfileScreen() {
       }}
       scrollIndicatorInsets={{ bottom: insets.bottom }}
     >
-      <View style={styles.avatarSection}>
-        <View
-          style={[
-            styles.avatarContainer,
-            { backgroundColor: theme.surfaceSecondary },
-          ]}
-        >
-          <Image
-            source={require("../../assets/images/avatar-default.png")}
-            style={styles.avatar}
-            resizeMode="cover"
+      <View
+        style={[
+          styles.avatarCard,
+          {
+            backgroundColor: Platform.OS === "ios" ? "transparent" : theme.surface,
+            borderColor: theme.glassBorder,
+            shadowColor: theme.shadowColor,
+          },
+          GlassStyles.card,
+        ]}
+      >
+        {Platform.OS === "ios" ? (
+          <BlurView
+            intensity={50}
+            tint={isDark ? "dark" : "light"}
+            style={StyleSheet.absoluteFill}
           />
-        </View>
-        <View style={styles.nameInputContainer}>
+        ) : null}
+        <View style={styles.avatarContent}>
+          <View
+            style={[
+              styles.avatarContainer,
+              { borderColor: theme.glassBorder },
+            ]}
+          >
+            <Image
+              source={require("../../assets/images/avatar-default.png")}
+              style={styles.avatar}
+              resizeMode="cover"
+            />
+          </View>
           <TextInput
             style={[
               styles.nameInput,
               {
                 color: theme.text,
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
+                backgroundColor: theme.backgroundTertiary,
               },
             ]}
             placeholder="Your name"
@@ -142,10 +162,10 @@ export default function ProfileScreen() {
       </View>
 
       <ThemedText
-        type="subheading"
+        type="caption"
         style={[styles.sectionTitle, { color: theme.textSecondary }]}
       >
-        Focus Settings
+        FOCUS SETTINGS
       </ThemedText>
 
       <SettingsItem
@@ -163,10 +183,10 @@ export default function ProfileScreen() {
       />
 
       <ThemedText
-        type="subheading"
+        type="caption"
         style={[styles.sectionTitle, { color: theme.textSecondary }]}
       >
-        Task Settings
+        TASK SETTINGS
       </ThemedText>
 
       <SettingsItem
@@ -177,10 +197,10 @@ export default function ProfileScreen() {
       />
 
       <ThemedText
-        type="subheading"
+        type="caption"
         style={[styles.sectionTitle, { color: theme.textSecondary }]}
       >
-        Notifications
+        NOTIFICATIONS
       </ThemedText>
 
       <SettingsItem
@@ -225,9 +245,14 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  avatarSection: {
+  avatarCard: {
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.xl,
+    overflow: "hidden",
+  },
+  avatarContent: {
     alignItems: "center",
-    marginBottom: Spacing["2xl"],
+    padding: Spacing.xl,
   },
   avatarContainer: {
     width: 100,
@@ -235,19 +260,17 @@ const styles = StyleSheet.create({
     borderRadius: 50,
     overflow: "hidden",
     marginBottom: Spacing.lg,
+    borderWidth: 3,
   },
   avatar: {
     width: "100%",
     height: "100%",
   },
-  nameInputContainer: {
-    width: "100%",
-    maxWidth: 280,
-  },
   nameInput: {
     height: 48,
+    width: "100%",
+    maxWidth: 260,
     borderRadius: BorderRadius.xs,
-    borderWidth: 1,
     paddingHorizontal: Spacing.lg,
     fontSize: 16,
     textAlign: "center",
@@ -255,5 +278,8 @@ const styles = StyleSheet.create({
   sectionTitle: {
     marginTop: Spacing.lg,
     marginBottom: Spacing.md,
+    marginLeft: Spacing.xs,
+    letterSpacing: 1,
+    fontWeight: "600",
   },
 });

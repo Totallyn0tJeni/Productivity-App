@@ -5,6 +5,8 @@ import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { Feather } from "@expo/vector-icons";
+import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { format, parse } from "date-fns";
 import * as Haptics from "expo-haptics";
@@ -12,7 +14,7 @@ import { v4 as uuidv4 } from "uuid";
 
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { useTheme } from "@/hooks/useTheme";
-import { Spacing, BorderRadius } from "@/constants/theme";
+import { Spacing, BorderRadius, GlassStyles } from "@/constants/theme";
 import { ThemedText } from "@/components/ThemedText";
 import { OptionPicker } from "@/components/OptionPicker";
 import { Task } from "@/types/task";
@@ -34,7 +36,7 @@ const DURATION_OPTIONS = [
 export default function AddTaskScreen() {
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
-  const { theme } = useTheme();
+  const { theme, isDark } = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<AddTaskRouteProp>();
 
@@ -130,157 +132,160 @@ export default function AddTaskScreen() {
         paddingHorizontal: Spacing.lg,
       }}
     >
-      <View style={styles.inputGroup}>
-        <ThemedText
-          type="caption"
-          style={[styles.label, { color: theme.textSecondary }]}
-        >
-          Task Title
-        </ThemedText>
-        <TextInput
-          style={[
-            styles.titleInput,
-            {
-              color: theme.text,
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-            },
-          ]}
-          placeholder="What do you want to accomplish?"
-          placeholderTextColor={theme.textTertiary}
-          value={title}
-          onChangeText={setTitle}
-          autoFocus={!existingTask}
-          testID="task-title-input"
-        />
+      <View
+        style={[
+          styles.inputCard,
+          {
+            backgroundColor: Platform.OS === "ios" ? "transparent" : theme.surface,
+            borderColor: theme.glassBorder,
+            shadowColor: theme.shadowColor,
+          },
+          GlassStyles.card,
+        ]}
+      >
+        {Platform.OS === "ios" ? (
+          <BlurView
+            intensity={50}
+            tint={isDark ? "dark" : "light"}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
+        <View style={styles.inputCardContent}>
+          <TextInput
+            style={[
+              styles.titleInput,
+              {
+                color: theme.text,
+                backgroundColor: theme.backgroundTertiary,
+              },
+            ]}
+            placeholder="What do you want to accomplish?"
+            placeholderTextColor={theme.textTertiary}
+            value={title}
+            onChangeText={setTitle}
+            autoFocus={!existingTask}
+            testID="task-title-input"
+          />
+
+          <Pressable
+            onPress={() => setShowDatePicker(true)}
+            style={[
+              styles.pickerButton,
+              { backgroundColor: theme.backgroundTertiary },
+            ]}
+          >
+            <Feather name="calendar" size={20} color={theme.primary} />
+            <ThemedText type="body" style={{ flex: 1 }}>
+              {format(date, "EEEE, MMMM d")}
+            </ThemedText>
+            <Feather name="chevron-right" size={20} color={theme.textTertiary} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => setShowDurationPicker(true)}
+            style={[
+              styles.pickerButton,
+              { backgroundColor: theme.backgroundTertiary },
+            ]}
+          >
+            <Feather name="clock" size={20} color={theme.primary} />
+            <ThemedText type="body" style={{ flex: 1 }}>
+              {duration} minutes
+            </ThemedText>
+            <Feather name="chevron-right" size={20} color={theme.textTertiary} />
+          </Pressable>
+
+          <TextInput
+            style={[
+              styles.notesInput,
+              {
+                color: theme.text,
+                backgroundColor: theme.backgroundTertiary,
+              },
+            ]}
+            placeholder="Add any notes..."
+            placeholderTextColor={theme.textTertiary}
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            numberOfLines={4}
+            textAlignVertical="top"
+            testID="task-notes-input"
+          />
+        </View>
       </View>
 
-      <View style={styles.inputGroup}>
-        <ThemedText
-          type="caption"
-          style={[styles.label, { color: theme.textSecondary }]}
-        >
-          Date
-        </ThemedText>
-        <Pressable
-          onPress={() => setShowDatePicker(true)}
-          style={[
-            styles.pickerButton,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Feather name="calendar" size={20} color={theme.textSecondary} />
-          <ThemedText type="body" style={{ flex: 1 }}>
-            {format(date, "EEEE, MMMM d, yyyy")}
-          </ThemedText>
-          <Feather name="chevron-right" size={20} color={theme.textTertiary} />
-        </Pressable>
-      </View>
-
-      {(showDatePicker || Platform.OS === "ios") ? (
+      {showDatePicker || Platform.OS === "ios" ? (
         <View
           style={[
             styles.datePickerContainer,
             Platform.OS === "android" && !showDatePicker && { display: "none" },
+            {
+              backgroundColor: Platform.OS === "ios" ? "transparent" : theme.surface,
+              borderColor: theme.glassBorder,
+            },
+            GlassStyles.cardSubtle,
           ]}
         >
+          {Platform.OS === "ios" ? (
+            <BlurView
+              intensity={40}
+              tint={isDark ? "dark" : "light"}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
           <DateTimePicker
             value={date}
             mode="date"
             display={Platform.OS === "ios" ? "inline" : "default"}
             onChange={handleDateChange}
             minimumDate={new Date()}
-            themeVariant={theme.backgroundRoot === "#FAF9F6" ? "light" : "dark"}
+            themeVariant={isDark ? "dark" : "light"}
           />
         </View>
       ) : null}
 
-      <View style={styles.inputGroup}>
-        <ThemedText
-          type="caption"
-          style={[styles.label, { color: theme.textSecondary }]}
-        >
-          Time Estimate
-        </ThemedText>
-        <Pressable
-          onPress={() => setShowDurationPicker(true)}
-          style={[
-            styles.pickerButton,
-            { backgroundColor: theme.surface, borderColor: theme.border },
-          ]}
-        >
-          <Feather name="clock" size={20} color={theme.textSecondary} />
-          <ThemedText type="body" style={{ flex: 1 }}>
-            {duration} minutes
-          </ThemedText>
-          <Feather name="chevron-right" size={20} color={theme.textTertiary} />
-        </Pressable>
-      </View>
-
-      <View style={styles.inputGroup}>
-        <ThemedText
-          type="caption"
-          style={[styles.label, { color: theme.textSecondary }]}
-        >
-          Notes (optional)
-        </ThemedText>
-        <TextInput
-          style={[
-            styles.notesInput,
-            {
-              color: theme.text,
-              backgroundColor: theme.surface,
-              borderColor: theme.border,
-            },
-          ]}
-          placeholder="Add any additional details..."
-          placeholderTextColor={theme.textTertiary}
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          numberOfLines={4}
-          textAlignVertical="top"
-          testID="task-notes-input"
+      <Pressable
+        onPress={handleSave}
+        disabled={saving || !title.trim()}
+        style={[
+          styles.saveButton,
+          { opacity: saving || !title.trim() ? 0.5 : 1 },
+        ]}
+        testID="save-task-button"
+      >
+        <LinearGradient
+          colors={[theme.primary, "#5A7A6D"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
         />
-      </View>
-
-      <View style={styles.buttonContainer}>
-        <Pressable
-          onPress={handleSave}
-          disabled={saving || !title.trim()}
-          style={[
-            styles.saveButton,
-            {
-              backgroundColor: theme.primary,
-              opacity: saving || !title.trim() ? 0.5 : 1,
-            },
-          ]}
-          testID="save-task-button"
+        <ThemedText
+          type="body"
+          style={{ color: theme.buttonText, fontWeight: "600" }}
         >
+          {existingTask ? "Update Task" : "Add Task"}
+        </ThemedText>
+      </Pressable>
+
+      {existingTask ? (
+        <Pressable
+          onPress={handleDelete}
+          style={[
+            styles.deleteButton,
+            { borderColor: theme.error, backgroundColor: theme.backgroundTertiary },
+          ]}
+          testID="delete-task-button"
+        >
+          <Feather name="trash-2" size={20} color={theme.error} />
           <ThemedText
             type="body"
-            style={{ color: theme.buttonText, fontWeight: "600" }}
+            style={{ color: theme.error, marginLeft: Spacing.sm }}
           >
-            {existingTask ? "Update Task" : "Add Task"}
+            Delete Task
           </ThemedText>
         </Pressable>
-
-        {existingTask ? (
-          <Pressable
-            onPress={handleDelete}
-            style={[styles.deleteButton, { borderColor: theme.error }]}
-            testID="delete-task-button"
-          >
-            <Feather name="trash-2" size={20} color={theme.error} />
-            <ThemedText
-              type="body"
-              style={{ color: theme.error, marginLeft: Spacing.sm }}
-            >
-              Delete Task
-            </ThemedText>
-          </Pressable>
-        ) : null}
-      </View>
+      ) : null}
 
       <OptionPicker
         visible={showDurationPicker}
@@ -300,54 +305,53 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  inputGroup: {
+  inputCard: {
+    borderRadius: BorderRadius.md,
     marginBottom: Spacing.xl,
+    overflow: "hidden",
   },
-  label: {
-    marginBottom: Spacing.sm,
-    marginLeft: Spacing.xs,
+  inputCardContent: {
+    padding: Spacing.lg,
+    gap: Spacing.md,
   },
   titleInput: {
     height: 56,
     borderRadius: BorderRadius.xs,
-    borderWidth: 1,
     paddingHorizontal: Spacing.lg,
-    fontSize: 18,
+    fontSize: 17,
   },
   pickerButton: {
     flexDirection: "row",
     alignItems: "center",
     height: 56,
     borderRadius: BorderRadius.xs,
-    borderWidth: 1,
     paddingHorizontal: Spacing.lg,
     gap: Spacing.md,
   },
-  datePickerContainer: {
-    marginBottom: Spacing.xl,
-    marginTop: -Spacing.md,
-  },
   notesInput: {
-    minHeight: 120,
+    minHeight: 100,
     borderRadius: BorderRadius.xs,
-    borderWidth: 1,
     padding: Spacing.lg,
     fontSize: 16,
   },
-  buttonContainer: {
-    gap: Spacing.md,
-    marginTop: Spacing.lg,
+  datePickerContainer: {
+    borderRadius: BorderRadius.md,
+    marginBottom: Spacing.xl,
+    overflow: "hidden",
+    padding: Spacing.sm,
   },
   saveButton: {
-    height: 52,
-    borderRadius: BorderRadius.full,
+    height: 56,
+    borderRadius: BorderRadius.lg,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
+    marginBottom: Spacing.md,
   },
   deleteButton: {
     flexDirection: "row",
-    height: 52,
-    borderRadius: BorderRadius.full,
+    height: 56,
+    borderRadius: BorderRadius.lg,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,

@@ -148,9 +148,9 @@ export default function FocusScreen() {
         const task = allTasks.find((t) => t.id === passedTaskId);
         if (task && !task.completed) {
           setCurrentTask(task);
-          const duration = userProfile?.focusDuration || 25;
-          setTotalSeconds(duration * 60);
-          setRemainingSeconds(duration * 60);
+          const taskDuration = task.duration || 30;
+          setTotalSeconds(taskDuration * 60);
+          setRemainingSeconds(taskDuration * 60);
           setPhase("boarding");
         }
       }
@@ -236,7 +236,7 @@ export default function FocusScreen() {
     if (!currentTask) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
     
-    const duration = profile?.focusDuration || 25;
+    const duration = currentTask.duration || 30;
     setTotalSeconds(duration * 60);
     setRemainingSeconds(duration * 60);
     sessionStartRef.current = new Date().toISOString();
@@ -477,7 +477,7 @@ export default function FocusScreen() {
               <View style={styles.detailItem}>
                 <ThemedText type="small" style={{ color: theme.textSecondary }}>DURATION</ThemedText>
                 <ThemedText type="body" style={{ marginTop: 4 }}>
-                  {profile?.focusDuration || 25} min
+                  {currentTask?.duration || 30} min
                 </ThemedText>
               </View>
             </View>
